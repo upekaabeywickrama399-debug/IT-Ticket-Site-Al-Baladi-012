@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT-Resolve | IT Department Ticketing System</title>
+    
+    <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons for clean, modern icon library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js for premium analytics visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Toast Notification System -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Application Wrapper -->
+    <div class="app-container">
+        
+        <!-- Header / Navigation Bar -->
+        <header class="main-header">
+            <div class="header-brand">
+                <div class="logo-icon">
+                    <i data-lucide="shield-alert"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>IT-Resolve</h1>
+                    <span>IT Department Support Portal</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <!-- Role Switcher -->
+                <div class="role-selector">
+                    <span class="role-label">Portal Mode:</span>
+                    <div class="toggle-buttons">
+                        <button id="btn-role-employee" class="role-btn active" onclick="switchRole('employee')">
+                            <i data-lucide="user"></i> Employee
+                        </button>
+                        <button id="btn-role-agent" class="role-btn" onclick="switchRole('agent')">
+                            <i data-lucide="shield-check"></i> IT Agent / Admin
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button id="btn-theme-toggle" class="icon-btn-toggle" title="Toggle Theme">
+                    <i data-lucide="sun" class="sun-icon"></i>
+                    <i data-lucide="moon" class="moon-icon"></i>
+                </button>
+
+                <!-- User Profile info -->
+                <div class="user-profile">
+                    <div class="avatar" id="user-avatar">US</div>
+                    <div class="profile-details">
+                        <select id="user-profile-select" onchange="handleUserSwitch()" class="profile-select-dropdown" title="Select logged-in user">
+                            <!-- Dynamic user list populated via JS -->
+                        </select>
+                        <span class="profile-role" id="user-display-role">Employee</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Body Area -->
+        <main class="main-content">
+            
+            <!-- ================= EMPLOYEE VIEW ================= -->
+            <section id="view-employee" class="view-section active">
+                <div class="employee-grid">
+                    
+                    <!-- Left Column: Create Ticket Form -->
+                    <div class="card glass-panel create-ticket-card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="plus-circle" class="text-primary"></i>
+                                <h2>Submit New Ticket</h2>
+                            </div>
+                            <p class="card-subtitle">Report a technical issue or request IT assistance.</p>
+                        </div>
+                        
+                        <form id="form-create-ticket" onsubmit="handleCreateTicket(event)">
+                            <div class="form-group">
+                                <label for="ticket-title">Issue Title <span class="required">*</span></label>
+                                <input type="text" id="ticket-title" required placeholder="e.g., VPN login fails, Laptop screen flickering">
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="ticket-category">Category <span class="required">*</span></label>
+                                    <select id="ticket-category" required>
+                                        <option value="" disabled selected>Select category</option>
+                                        <option value="Hardware">Hardware Issues</option>
+                                        <option value="Software">Software & Apps</option>
+                                        <option value="Network">Network & WiFi</option>
+                                        <option value="Access">Accounts & Access</option>
+                                        <option value="Printer">Printers & Peripherals</option>
+                                        <option value="Other">Other Requests</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="ticket-priority">Priority <span class="required">*</span></label>
+                                    <select id="ticket-priority" required>
+                                        <option value="Low">Low - Normal Request</option>
+                                        <option value="Medium" selected>Medium - Business Hindered</option>
+                                        <option value="High">High - Critical Issue</option>
+                                        <option value="Urgent">Urgent - Work Stopped</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="ticket-desc">Detailed Description <span class="required">*</span></label>
+                                <textarea id="ticket-desc" rows="4" required placeholder="Please describe the issue in detail, including error codes, when it started, and steps you already tried."></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Attachments (Optional)</label>
+                                <div class="file-upload-zone" id="upload-zone">
+                                    <input type="file" id="ticket-attachment" accept="image/*,application/pdf" style="display:none">
+                                    <i data-lucide="upload-cloud"></i>
+                                    <p>Drag and drop files here, or <span>browse</span></p>
+                                    <div id="file-preview-info" class="file-preview-info hide">
+                                        <span class="file-name">filename.png</span>
+                                        <button type="button" class="btn-remove-file" onclick="removeAttachment()"><i data-lucide="x"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-full-width">
+                                <i data-lucide="send"></i> Submit Ticket
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Right Column: My Tickets List -->
+                    <div class="my-tickets-container">
+                        <div class="section-title-bar">
+                            <h2>My Tickets</h2>
+                            <div class="ticket-search-box">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="employee-search" placeholder="Search my tickets..." oninput="filterEmployeeTickets()">
+                            </div>
+                        </div>
+
+                        <!-- Filter Buttons -->
+                        <div class="filter-chips">
+                            <button class="chip active" data-filter="all" onclick="setEmployeeFilter(this, 'all')">All</button>
+                            <button class="chip" data-filter="Open" onclick="setEmployeeFilter(this, 'Open')">Open</button>
+                            <button class="chip" data-filter="In Progress" onclick="setEmployeeFilter(this, 'In Progress')">In Progress</button>
+                            <button class="chip" data-filter="Resolved" onclick="setEmployeeFilter(this, 'Resolved')">Resolved</button>
+                            <button class="chip" data-filter="Closed" onclick="setEmployeeFilter(this, 'Closed')">Closed</button>
+                        </div>
+
+                        <!-- Ticket Cards Scroll Area -->
+                        <div class="tickets-grid" id="employee-tickets-list">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ================= IT AGENT / ADMIN VIEW ================= -->
+            <section id="view-agent" class="view-section">
+                
+                <!-- Overview Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon bg-soft-blue">
+                            <i data-lucide="ticket" class="text-blue"></i>
+                        </div>
+                        <div class="stat-details">
+                            <h3 id="stat-total-tickets">0</h3>
+                            <p>Total Tickets</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon bg-soft-orange">
+                            <i data-lucide="clock" class="text-orange"></i>
+                        </div>
+                        <div class="stat-details">
+                            <h3 id="stat-pending-tickets">0</h3>
+                            <p>Pending / New</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon bg-soft-purple">
+                            <i data-lucide="loader" class="text-purple spinner-icon"></i>
+                        </div>
+                        <div class="stat-details">
+                            <h3 id="stat-in-progress">0</h3>
+                            <p>In Progress</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon bg-soft-green">
+                            <i data-lucide="check-circle-2" class="text-green"></i>
+                        </div>
+                        <div class="stat-details">
+                            <h3 id="stat-resolved">0</h3>
+                            <p>Resolved</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Split View: Left list / Right charts & metrics -->
+                <div class="agent-main-layout">
+                    
+                    <!-- Left: Table & Controls -->
+                    <div class="card glass-panel agent-tickets-card">
+                        <div class="card-header agent-controls-header">
+                            <div class="header-title-section">
+                                <h2>All IT Tickets</h2>
+                                <p class="card-subtitle">Manage, assign, and resolve user requests.</p>
+                            </div>
+                            
+                            <!-- Search & Quick Filters -->
+                            <div class="controls-row">
+                                <div class="ticket-search-box">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" id="agent-search" placeholder="Search by title, ID, submitter..." oninput="renderAgentDashboard()">
+                                </div>
+                                <div class="filter-dropdowns">
+                                    <select id="filter-category" onchange="renderAgentDashboard()">
+                                        <option value="All">All Categories</option>
+                                        <option value="Hardware">Hardware</option>
+                                        <option value="Software">Software</option>
+                                        <option value="Network">Network</option>
+                                        <option value="Access">Access</option>
+                                        <option value="Printer">Printer</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                    <select id="filter-priority" onchange="renderAgentDashboard()">
+                                        <option value="All">All Priorities</option>
+                                        <option value="Low">Low</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="High">High</option>
+                                        <option value="Urgent">Urgent</option>
+                                    </select>
+                                    <select id="filter-status" onchange="renderAgentDashboard()">
+                                        <option value="All">All Statuses</option>
+                                        <option value="Open">Open/New</option>
+                                        <option value="In Progress">In Progress</option>
+                                        <option value="Resolved">Resolved</option>
+                                        <option value="Closed">Closed</option>
+                                    </select>
+                                    <button class="btn btn-export-csv" onclick="exportTicketsToCSV()" title="Export filtered tickets to CSV" style="padding: 10px 14px; border: 1px solid var(--border-glass); background: var(--bg-glass); color: var(--text-secondary); font-size:13px;">
+                                        <i data-lucide="download" style="width:14px; height:14px;"></i> Export CSV
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ticket Table -->
+                        <div class="table-responsive">
+                            <table class="tickets-table">
+                                <thead>
+                                    <tr>
+                                        <th>Ticket ID</th>
+                                        <th>Title & Submitter</th>
+                                        <th>Category</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Assignee</th>
+                                        <th>Date Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="agent-tickets-table-body">
+                                    <!-- Dynamic rows via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: Analytics Panel -->
+                    <div class="agent-analytics-panel">
+                        <!-- Dashboard Analytics Charts -->
+                        <div class="card glass-panel analytics-card">
+                            <div class="card-header">
+                                <h3>Analytics Summary</h3>
+                            </div>
+                            <div class="charts-container">
+                                <div class="chart-box">
+                                    <canvas id="chart-categories" height="200"></canvas>
+                                </div>
+                                <div class="chart-box">
+                                    <canvas id="chart-status" height="200"></canvas>
+                                </div>
+                                <div class="chart-box">
+                                    <canvas id="chart-workload" height="200"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Activity Feed -->
+                        <div class="card glass-panel activity-card" style="margin-top: 30px;">
+                            <div class="card-header">
+                                <h3>IT Activity Timeline</h3>
+                            </div>
+                            <div class="activity-feed-list" id="activity-feed-list">
+                                <!-- Dynamic activity logs populated via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Staff Load Summary -->
+                        <div class="card glass-panel staff-card">
+                            <div class="card-header">
+                                <h3>IT Support Team</h3>
+                            </div>
+                            <div class="staff-list" id="staff-list-container">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User & Account Management Panel -->
+                <div class="card glass-panel account-management-card" style="margin-top: 40px;">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="users" class="text-primary"></i>
+                            <h2>User Directory & Account Creation</h2>
+                        </div>
+                        <p class="card-subtitle">Register new employees or IT support agents to the portal.</p>
+                    </div>
+                    <div class="account-mgmt-grid">
+                        <!-- Create Account Form -->
+                        <div class="account-form-box">
+                            <h3>Create New Account</h3>
+                            <form id="form-create-account" onsubmit="handleCreateAccount(event)">
+                                <div class="form-group">
+                                    <label for="acc-name">Full Name <span class="required">*</span></label>
+                                    <input type="text" id="acc-name" required placeholder="e.g., Kamal Silva">
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="acc-role">Account Type <span class="required">*</span></label>
+                                        <select id="acc-role" required onchange="toggleAgentStatusField()">
+                                            <option value="Employee" selected>Employee / User</option>
+                                            <option value="Agent">IT Support Agent</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group hide" id="group-agent-status">
+                                        <label for="acc-status">IT Availability</label>
+                                        <select id="acc-status">
+                                            <option value="Online" selected>Online</option>
+                                            <option value="Away">Away</option>
+                                            <option value="Offline">Offline</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="margin-top: 8px; width: 100%;">
+                                    <i data-lucide="user-plus"></i> Create Account
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Active Directory Lists -->
+                        <div class="directory-lists">
+                            <div class="directory-col">
+                                <h3>Registered Employees</h3>
+                                <div class="directory-list-scroll" id="dir-employees-list">
+                                    <!-- Dynamic employees list -->
+                                </div>
+                            </div>
+                            <div class="directory-col">
+                                <h3>IT Agents Directory</h3>
+                                <div class="directory-list-scroll" id="dir-agents-list">
+                                    <!-- Dynamic agents list -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ================= DETAIL DRAWER (SLIDE-OUT) ================= -->
+    <div id="details-drawer" class="details-drawer">
+        <div class="drawer-overlay" onclick="closeDetailsDrawer()"></div>
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <div class="drawer-title-section">
+                    <span class="drawer-ticket-id" id="drawer-ticket-id">#TKT-1002</span>
+                    <h2 id="drawer-title">VPN Connection Fails on macOS</h2>
+                </div>
+                <button class="close-drawer-btn" onclick="closeDetailsDrawer()">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="drawer-body">
+                <!-- Info Badges -->
+                <div class="drawer-meta-grid">
+                    <div class="meta-item">
+                        <span class="meta-label">Status</span>
+                        <div id="drawer-status-container">
+                            <span class="status-badge orange">Pending</span>
+                        </div>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Priority</span>
+                        <div id="drawer-priority-container">
+                            <span class="priority-badge high">High</span>
+                        </div>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Category</span>
+                        <span class="meta-value" id="drawer-category">Network</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Submitted By</span>
+                        <span class="meta-value" id="drawer-submitted-by">Nishan Perera</span>
+                    </div>
+                </div>
+
+                <!-- Urgent Escalation Actions (Available for Urgent/High Priority) -->
+                <div class="escalation-card card glass-panel hide" id="escalation-actions-card">
+                    <div class="escalation-header">
+                        <i data-lucide="alert-triangle" class="text-orange urgent-pulse-icon"></i>
+                        <div>
+                            <h4>Urgent Escalate & Share</h4>
+                            <p>Notify IT Support leadership immediately via WhatsApp or Email.</p>
+                        </div>
+                    </div>
+                    <div class="escalation-buttons">
+                        <button class="btn btn-whatsapp" onclick="escalateViaWhatsApp()">
+                            <i data-lucide="message-circle"></i> Send WhatsApp
+                        </button>
+                        <button class="btn btn-email" onclick="escalateViaEmail()">
+                            <i data-lucide="mail"></i> Send Email
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Assignment Section (Agent Only) -->
+                <div class="drawer-agent-controls card glass-panel hide" id="agent-assignment-card">
+                    <h3>IT Support Controls</h3>
+                    <div class="controls-grid">
+                        <div class="form-group">
+                            <label for="control-assignee">Assign Agent</label>
+                            <select id="control-assignee" onchange="updateTicketAssignee()">
+                                <!-- Dynamic -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="control-status">Change Status</label>
+                            <select id="control-status" onchange="updateTicketStatus()">
+                                <option value="Open">Open / New</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                                <option value="Closed">Closed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="control-priority">Priority</label>
+                            <select id="control-priority" onchange="updateTicketPriority()">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Issue Details / Description -->
+                <div class="drawer-section">
+                    <h3>Description</h3>
+                    <div class="description-box" id="drawer-desc">
+                        Issue description goes here...
+                    </div>
+                    <div id="drawer-attachment-section" class="attachment-box hide">
+                        <h4>Attachment</h4>
+                        <a id="drawer-attachment-link" href="#" target="_blank">
+                            <i data-lucide="paperclip"></i>
+                            <span id="drawer-attachment-name">screenshot.png</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Star Rating Feedback Box (Employee Only, visible when Resolved) -->
+                <div class="card glass-panel rating-card hide" id="drawer-rating-card" style="margin-bottom: 24px;">
+                    <div class="rating-header">
+                        <i data-lucide="star" class="text-orange urgent-pulse-icon"></i>
+                        <div>
+                            <h4>Rate IT Support Resolution</h4>
+                            <p>How would you rate the assistance received for this ticket?</p>
+                        </div>
+                    </div>
+                    <div class="rating-stars-container">
+                        <div class="stars-selector" id="stars-selector">
+                            <span class="star-rating-icon" data-value="1" onclick="setStarRating(1)"><i data-lucide="star"></i></span>
+                            <span class="star-rating-icon" data-value="2" onclick="setStarRating(2)"><i data-lucide="star"></i></span>
+                            <span class="star-rating-icon" data-value="3" onclick="setStarRating(3)"><i data-lucide="star"></i></span>
+                            <span class="star-rating-icon" data-value="4" onclick="setStarRating(4)"><i data-lucide="star"></i></span>
+                            <span class="star-rating-icon" data-value="5" onclick="setStarRating(5)"><i data-lucide="star"></i></span>
+                        </div>
+                        <input type="hidden" id="selected-rating-val" value="0">
+                    </div>
+                    <div class="form-group" style="margin-top: 10px;">
+                        <textarea id="rating-comment" rows="2" placeholder="Write feedback comment (optional)..." style="font-size: 13px;"></textarea>
+                    </div>
+                    <button class="btn btn-primary btn-full-width" onclick="submitTicketRating()">
+                        <i data-lucide="check-circle-2"></i> Submit Rating & Close Ticket
+                    </button>
+                </div>
+
+                <!-- Activity Log & Comments -->
+                <div class="drawer-section comments-section">
+                    <h3>Activity & Comments</h3>
+                    
+                    <div class="comments-list" id="drawer-comments-list">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- Add Comment Form -->
+                    <div class="comment-input-area">
+                        <textarea id="comment-input-text" placeholder="Write a reply or internal note..."></textarea>
+                        
+                        <!-- Toggle for internal notes (Agent Only) -->
+                        <div class="comment-input-footer">
+                            <label class="checkbox-container hide" id="internal-note-container">
+                                <input type="checkbox" id="check-internal-note">
+                                <span class="checkmark"></span>
+                                <span class="checkbox-text">Internal note (visible only to IT staff)</span>
+                            </label>
+                            
+                            <button class="btn btn-primary" onclick="handleAddComment()">
+                                <i data-lucide="message-square"></i> Post Reply
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Code -->
+    <script src="app.js"></script>
+</body>
+</html>
